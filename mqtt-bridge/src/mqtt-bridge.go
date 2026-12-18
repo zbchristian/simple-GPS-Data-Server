@@ -131,9 +131,12 @@ var messagePubHandler mqtt.MessageHandler = func(client mqtt.Client, msg mqtt.Me
       id  := topic[strings.LastIndex(topic,"/")+1:]
       lat := fmt.Sprintf("%.7f",gps_data["lat"].(float64)) // degree
       lon := fmt.Sprintf("%.7f",gps_data["lon"].(float64)) // degree
-      alt := fmt.Sprintf("%.0f",gps_data["alt"].(float64)) // m
-      vel := fmt.Sprintf("%.1f",gps_data["vel"].(float64)) // km/h
-      acc := fmt.Sprintf("%.0f",gps_data["acc"].(float64)) // m
+      alt := "0.0"
+      if _,ok := gps_data["alt"]; ok { alt = fmt.Sprintf("%.0f",val.(float64)) } // m
+      vel := "0.0"
+      if _,ok := gps_data["vel"]; ok { vel = fmt.Sprintf("%.1f",val.(float64)) } // km/h
+      acc := "0.0"
+      if _,ok := gps_data["acc"]; ok { acc = fmt.Sprintf("%.0f",val.(float64)) } // m
       tm := time.Unix(int64(gps_data["tst"].(float64)), 0)
       gpsDate := fmt.Sprintf("%6s",tm.Format("020106"))
       gpsTime := fmt.Sprintf("%6s",tm.Format("150405"))
