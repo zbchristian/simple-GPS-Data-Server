@@ -25,6 +25,12 @@ services:
     depends_on:
       - gps-php
     restart: unless-stopped
+    cap_drop:
+      - ALL
+    cap_add:
+      - CAP_CHOWN
+      - CAP_SETGID
+      - CAP_SETUID
     volumes:
       - ${GPS_EXT:-.}/temp/:/var/www/html/temp/
     labels:
@@ -48,6 +54,12 @@ services:
       dockerfile: dockerfile-php
     image: gps-php:latest
     restart: unless-stopped
+    cap_drop:
+      - ALL
+    cap_add:
+      - CAP_CHOWN
+      - CAP_SETGID
+      - CAP_SETUID
     volumes:
       - ${GPS_EXT:-.}/db/:/var/www/html/db/
       - ${GPS_EXT:-.}/temp/:/var/www/html/temp/
@@ -63,6 +75,8 @@ services:
       dockerfile: dockerfile-tcp-udp-bridge
     image: gps-tcp-udp-bridge:latest
     restart: unless-stopped
+    cap_drop:
+        - ALL
     ports:
         - 20202:20202/tcp
         - 20202:20202/udp
