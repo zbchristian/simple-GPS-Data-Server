@@ -1,4 +1,4 @@
-version: "2.4"
+version: "3.3"
 
 services:
   gps-mqtt:
@@ -10,7 +10,7 @@ services:
       - ${MQTT_PATH:-.}/config:/mosquitto/config:rw
     ports:
       - 1883:1883
-#      - 9001:9001
+      - 8883:8883
     networks:
       - mqttnet
 
@@ -21,21 +21,50 @@ services:
       dockerfile: dockerfile-mqtt-bridge
     image: gps-mqtt-bridge:latest
     restart: unless-stopped
-    depends_on: 
+    depends_on:
       - gps-mqtt
+    cap_drop:
+      - ALL
     environment:
       MQTT_SERVER: gps-mqtt
       MQTT_PORT: 1883
-      MQTT_USER: gps
+      MQTT_USER: ${MQTT_USER}
       MQTT_PW: ${MQTT_PW}
-      MQTT_TOPIC: owntracks
-      TCP_SERVER: example.tld
+      MQTT_TOPIC: "owntracks"
+      TCP_SERVER: ${DOMAIN}
       TCP_PORT: 20202
       PSK_ENC: ${MQTT_ENC_SECRET}
     networks:
       - mqttnet
 
+  gps-mqtt-cert:
+    container_name: gps-mqtt-cert
+    build:
+      context: ${MQTT_PATH:-.}
+      dockerfile: dockerfile-cert
+    image: gps-mqtt-jq:latest
+    # Dump the LEencrypt certificate/key for gps.${DOMAIN} and provide cert and key to MQTT
+    entrypoint: |
+      /bin/bash -c "
+        if [ -f /data/acme.json ]; then
+          echo \"Extractor for Letsencrypt Certificate - $$(date)\"
+          echo \"   Runs every $$T_WAIT hours\"
+          while true; do
+             jq -r '.leresolver.Certificates[] | select(.domain.main==\"'gps.${DOMAIN}'\") | .certificate' /data/acme.json | base64 -d > /out/cert.pem;
+             jq -r '.leresolver.Certificates[] | select(.domain.main==\"'gps.${DOMAIN}'\") | .key'  /data/acme.json | base64 -d > /out/key.pem;
+             echo \"Certificate extracted at $$(date)\"
+             sleep $$((60*60*$$T_WAIT))
+          done
+        else
+          echo \"LE certificate store not found ... Exit\"
+        fi
+      "
+    environment:
+      T_WAIT: 6  # time between runs in hours
+    volumes:
+      - ${LE_PATH}:/data:ro # Mount Letsencrypt certs directory as read-only
+      - ${MQTT_PATH}/config/certs:/out # dump certificate and key here
+
 networks:
    mqttnet:
      driver: bridge
-
